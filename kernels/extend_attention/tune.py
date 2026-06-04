@@ -31,7 +31,8 @@ def get_triton_configs():
         "num_stages": [1, 2, 3],
         "sched_latency": ["none", "mmac5-ds10"],
         "kpack": [1, 2],
-        "USE_MLS": [True, False],
+        # "USE_MLS": [True, False],
+        "USE_MLS": [False],
     }
 
     tt_configs = []
@@ -82,6 +83,7 @@ def decode_prune_configs(configs, nargs, **kwargs):
 # ``Lq``/``Lv`` last dims, ``USE_CUSTOM_MASK = custom_mask is not None``, ``HAS_SINK = sinks is not None``.
 HCUTUNE_KEY_V2 = [
     "batch_size",
+    "max_len_extend",
     "kv_group_num",
     "Lq",
     "Lv",
@@ -207,14 +209,6 @@ def extend_attention_fwd(
         grid = lambda META: (batch_size, head_num,
                              triton.cdiv(max_len_extend, META['BLOCK_M']))
 
-    if not USE_CUSTOM_MASK:
-        custom_mask = torch.tensor([0], dtype=torch.bool, device=q_extend.device)
-        mask_indptr = torch.tensor([0], dtype=torch.int32, device=q_extend.device)
-    elif sliding_window_size > 0 and window_kv_offsets is None:
-        window_kv_offsets = torch.zeros(
-            batch_size, dtype=torch.int32, device=q_extend.device
-        )
-
     stride_args = (
         q_extend.stride(0),
         q_extend.stride(1),
@@ -281,6 +275,7 @@ def extend_attention_fwd(
                 SKIP_PREFIX_CUSTOM_MASK=SKIP_PREFIX_CUSTOM_MASK,
                 STORE_TRANSPOSE=True,
                 batch_size=batch_size,
+                max_len_extend=max_len_extend,
             )
         else:
             __fwd_kernel_v2[grid](
@@ -317,10 +312,11 @@ def extend_attention_fwd(
                 STORE_TRANSPOSE=True,
                 head_num=head_num,
                 batch_size=batch_size,
+                max_len_extend=max_len_extend,
             )
 
 
 fn = tritonx.replay_inputs(extend_attention_fwd)
 
 # benchmark
-fn.benchmark(save_path="./output", print_data=True)
+fn.benchmark(save_path="./output", print_data=True, pt_manifest='pt_manifest.txt')
