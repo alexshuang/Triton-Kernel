@@ -13,8 +13,8 @@ keys = [
     "HAS_SINK",
     "SLIDING_WINDOW_SIZE",
     "xai_temperature_len",
-    "Q_Extend",
-    "K_Buffer",
+#    "Q_Extend",
+#    "K_Buffer",
 ]
 fn = tritonx.replay_inputs()(extend_attention_fwd)
 # Prune files by grid, keep the checkpoint grid
