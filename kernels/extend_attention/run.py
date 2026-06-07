@@ -22,7 +22,8 @@ def ref_fn(META):
 # ############################################
 # Dump ouputs as reference results
 # ############################################
-# fn.replay_all(cache_results='o_extend')
+# fn = tritonx.replay_inputs(extend_attention_fwd)
+# fn.cache_results('o_extend')
 
 # ############################################
 # Replay and validation
@@ -34,4 +35,5 @@ fn.replay_all(ref_fn=ref_fn)
 # Benchmark
 # ############################################
 print("Benchmarking...")
+fn = tritonx.replay_inputs(extend_attention_fwd)
 fn.benchmark(save_path="./output")
