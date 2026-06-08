@@ -133,11 +133,13 @@ def main():
     asm_files = collect_asm_files(input_path)
 
     rows = []
+    total_counter = Counter()
 
     for asm_file in asm_files:
         counter = count_mem_insts(asm_file)
         rows.append(counter_to_row(asm_file, counter))
         print_counter_report(asm_file, counter)
+        total_counter += counter
 
     df = build_dataframe(rows)
 
@@ -146,6 +148,9 @@ def main():
 
     print(f"\n共统计 {len(asm_files)} 个 .amdgcn 文件")
     print(f"CSV 已生成: {out_csv}")
+
+    if len(asm_files) > 1:
+        print_counter_report(Path("ALL FILES TOTAL"), total_counter)
 
 
 if __name__ == '__main__':
