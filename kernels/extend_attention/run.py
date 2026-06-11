@@ -1,7 +1,10 @@
+import os
 import torch
 import tritonx
 from tritonx import get_dump_output_dir
 from aiter.ops.triton.extend_attention import extend_attention_fwd
+from perf import get_flops, get_bytes
+from argparse import ArgumentParser
 
 
 def ref_fn(META):
@@ -12,28 +15,40 @@ def ref_fn(META):
         "Output mismatch between reference and replayed function"
 
 
-# ############################################
-# If there are dump by the old version of tritonx, re-dump them first.
-# ############################################
-# fn = tritonx.dump_inputs(overwrite=True)(extend_attention_fwd)
-# fn = tritonx.replay_inputs(fn)
-# fn.replay_all()
+def main():
+    parser = ArgumentParser()
+    parser.add_argument("-c", "--cache-dir", type=str, default='')
+    parser.add_argument("-o", "--output-dir", type=str, default='./output')
+    args = parser.parse_args()
 
-# ############################################
-# Dump ouputs as reference results
-# ############################################
-# fn = tritonx.replay_inputs(extend_attention_fwd)
-# fn.cache_results('o_extend')
+    if args.cache_dir:
+        os.setenv("TRITON_DUMP_DIR", args.cache_dir)
 
-# ############################################
-# Replay and validation
-# ############################################
-fn = tritonx.replay_inputs(extend_attention_fwd)
-fn.replay_all(ref_fn=ref_fn)
+    # ############################################
+    # Re-dump inputs if there are dump by the old version of tritonx
+    # ############################################
+    # fn = tritonx.dump_inputs(overwrite=True)(extend_attention_fwd)
+    # fn = tritonx.replay_inputs(fn)
+    # fn.replay_all()
 
-# ############################################
-# Benchmark
-# ############################################
-print("Benchmarking...")
-fn = tritonx.replay_inputs(extend_attention_fwd)
-fn.benchmark(save_path="./output")
+    # ############################################
+    # Dump ouputs as reference results
+    # ############################################
+    # fn = tritonx.replay_inputs(extend_attention_fwd)
+    # fn.cache_results('o_extend')
+
+    # ############################################
+    # Replay and validation
+    # ############################################
+    fn = tritonx.replay_inputs(extend_attention_fwd)
+    fn.replay_all(ref_fn=ref_fn)
+
+    # ############################################
+    # Benchmark
+    # ############################################
+    # fn.benchmark(save_path=args.output_dir, print_data=True)
+    fn.benchmark(save_path=args.output_dir, print_data=True,
+                 flops_fn=get_flops, bytes_fn=get_bytes)
+
+
+main()
