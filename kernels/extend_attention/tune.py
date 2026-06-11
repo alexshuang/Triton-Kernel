@@ -1,3 +1,4 @@
+import os
 import torch
 import triton
 import tritonx
@@ -6,6 +7,7 @@ from aiter.ops.triton.extend_attention import (
     _fwd_kernel_v2, _fwd_kernel_v2_decode
 )
 import itertools
+from argparse import ArgumentParser
 
 
 def generate_configs(config):
@@ -31,8 +33,8 @@ def get_triton_configs():
         "num_stages": [1, 2, 3],
         "sched_latency": ["none", "mmac5-ds10"],
         "kpack": [1, 2],
-        # "USE_MLS": [True, False],
-        "USE_MLS": [False],
+        "USE_MLS": [True, False],
+        # "USE_MLS": [False],
     }
 
     tt_configs = []
@@ -82,8 +84,10 @@ def decode_prune_configs(configs, nargs, **kwargs):
 # Log alignment (e.g. ``fp8_dp2_tp8_415_triton_rocm_nomtp.log`` ~2291): ``kv_group_num = q.size(-2)//k.size(-2)``,
 # ``Lq``/``Lv`` last dims, ``USE_CUSTOM_MASK = custom_mask is not None``, ``HAS_SINK = sinks is not None``.
 HCUTUNE_KEY_V2 = [
+    # grid
     "batch_size",
     "max_len_extend",
+    # other
     "kv_group_num",
     "Lq",
     "Lv",
@@ -93,6 +97,7 @@ HCUTUNE_KEY_V2 = [
     "HAS_SINK",
     "SLIDING_WINDOW_SIZE",
     "xai_temperature_len",
+    "CONST_LEN_EXTEND",
 ]
 
 # ext_mod._fwd_kernel_v2 = triton.autotune(
@@ -316,7 +321,20 @@ def extend_attention_fwd(
             )
 
 
-fn = tritonx.replay_inputs(extend_attention_fwd)
+def main():
+    parser = ArgumentParser()
+    parser.add_argument("-c", "--cache-dir", type=str, default='')
+    parser.add_argument("-o", "--output-dir", type=str, default='./output')
+    parser.add_argument("-f", "--pt-manifest", type=str, default='')
+    args = parser.parse_args()
 
-# benchmark
-fn.benchmark(save_path="./output", print_data=True, pt_manifest='pt_manifest.txt')
+    if args.cache_dir:
+        os.setenv("TRITON_DUMP_DIR", args.cache_dir)
+
+    fn = tritonx.replay_inputs(extend_attention_fwd)
+
+    # benchmark
+    fn.benchmark(save_path=args.output_dir, print_data=True, pt_manifest=args.pt_manifest)
+
+
+main()

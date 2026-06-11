@@ -3,6 +3,7 @@ from aiter.ops.triton.extend_attention import extend_attention_fwd
 
 
 # Group grids by keys
+# autotune keys without grid keys
 keys = [
     "kv_group_num",
     "Lq",
@@ -13,10 +14,9 @@ keys = [
     "HAS_SINK",
     "SLIDING_WINDOW_SIZE",
     "xai_temperature_len",
-#    "Q_Extend",
-#    "K_Buffer",
+    "CONST_LEN_EXTEND",
 ]
-fn = tritonx.replay_inputs()(extend_attention_fwd)
+fn = tritonx.replay_inputs(extend_attention_fwd)
 # Prune files by grid, keep the checkpoint grid
 # checkpoint grid includes:
 # 1. min and max grids
