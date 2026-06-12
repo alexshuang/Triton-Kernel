@@ -41,8 +41,6 @@ def print_value(key, val, indent=2):
     elif isinstance(val, dict):
         print(f"{pad}{key}: <dict, {len(val)} keys>")
         for k, v in val.items():
-            if k == 'kv_indices':
-                print(v)
             print_value(f"{key}.{k}", v, indent + 2)
     elif isinstance(val, (list, tuple)):
         print(f"{pad}{key}: <{type(val).__name__}, len={len(val)}>")
