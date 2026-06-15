@@ -68,4 +68,5 @@ def main():
                  flops_fn=get_flops, bytes_fn=get_bytes)
 
 
-main()
+if __name__ == '__main__':
+    main()

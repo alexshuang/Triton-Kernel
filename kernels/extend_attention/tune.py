@@ -33,8 +33,8 @@ def get_triton_configs():
         "num_stages": [1, 2, 3],
         "sched_latency": ["none", "mmac5-ds10"],
         "kpack": [1, 2],
-        "USE_MLS": [True, False],
-        # "USE_MLS": [False],
+        # "USE_MLS": [True, False],
+        "USE_MLS": [False],
     }
 
     tt_configs = []
@@ -71,7 +71,7 @@ def prune_configs(configs, nargs, **kwargs):
 def decode_prune_configs(configs, nargs, **kwargs):
     def _prune(config):
         c = config.all_kwargs()
-        if c['BLOCK_M'] > 32:
+        if c['BLOCK_M'] > 16:
             return True
 
     res = [c for c in configs if not _prune(c)]
@@ -116,7 +116,7 @@ HCUTUNE_KEY_V2 = [
 __fwd_kernel_v2 = triton.autotune(
     configs=get_triton_configs(),
     key=HCUTUNE_KEY_V2,
-    prune_configs_by={"early_config_prune": prune_configs},
+    # prune_configs_by={"early_config_prune": prune_configs},
 )(_fwd_kernel_v2)
 
 __fwd_kernel_v2_decode = triton.autotune(
@@ -323,13 +323,13 @@ def extend_attention_fwd(
 
 def main():
     parser = ArgumentParser()
-    parser.add_argument("-c", "--cache-dir", type=str, default='')
+    parser.add_argument("-d", "--dump-dir", type=str, default='')
     parser.add_argument("-o", "--output-dir", type=str, default='./output')
     parser.add_argument("-f", "--pt-manifest", type=str, default='')
     args = parser.parse_args()
 
-    if args.cache_dir:
-        os.setenv("TRITON_DUMP_DIR", args.cache_dir)
+    if args.dump_dir:
+        os.setenv("TRITON_DUMP_DIR", args.dump_dir)
 
     fn = tritonx.replay_inputs(extend_attention_fwd)
 
@@ -337,4 +337,5 @@ def main():
     fn.benchmark(save_path=args.output_dir, print_data=True, pt_manifest=args.pt_manifest)
 
 
-main()
+if __name__ == '__main__':
+    main()
