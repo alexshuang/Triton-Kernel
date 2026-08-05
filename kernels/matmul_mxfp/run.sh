@@ -22,11 +22,7 @@ rm -f /opt/rocm/llvm
 ln -s /opt/dtk/aillvm /opt/rocm/llvm
 rm -rf dump $TRITON_CACHE_DIR m5out t.log
 
-#pytest -s fp4_test_extend.py 2>&1 | tee t.log
-# pytest -s matmul-mxfp.py 2>&1 | tee t.log
-#pytest -s matmul-scale-mxfp.py 2>&1 | tee t.log
-pytest -s matmul-scale-mxfp2.py 2>&1 | tee t.log
-#pytest -s ../triton/third_party/hcu/test/mls-dot-scaled-test.py 2>&1 | tee t.log
-# pytest -s mls-unit-test-f8f6f4.py 2>&1 | tee t.log
+#pytest -s matmul-mxfp.py 2>&1 | tee t.log
+pytest -s block-scaled-matmul.py 2>&1 | tee t.log
 python ../../scripts/split_ir_from_log.py t.log -o dump
 echo "done"
